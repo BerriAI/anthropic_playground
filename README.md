@@ -9,4 +9,7 @@ A small CLI that greets the given name:
 ```bash
 python examples/greet.py World
 # Hello, World!
+
+python examples/greet.py --shout World
+# HELLO, WORLD!
 ```
