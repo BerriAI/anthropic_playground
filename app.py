@@ -2,8 +2,9 @@ import streamlit as st
 import threading
 import os
 import litellm
-from litellm import completion
 from dotenv import load_dotenv
+
+from model_request import get_model_output_thread
 
 # load .env, so litellm reads from .env
 load_dotenv()
@@ -17,23 +18,6 @@ for provider in provider_models_map:
     for model in provider_models_map[provider]:
         print(provider_models_map[provider])
         models.append(provider+"/" + model)
-
-# Function to get model outputs
-def get_model_output(prompt, model_name):
-    try:
-        messages = [
-            {"role": "user", "content": prompt},
-        ]
-        response = completion(messages=messages, model=model_name)
-        
-        return response['choices'][0]['message']['content']
-    except Exception as e:
-        return f"got error calling LLM API {e}"
-
-# Function to get model outputs
-def get_model_output_thread(prompt, model_name, outputs, idx):
-    output = get_model_output(prompt, model_name)
-    outputs[idx] = output
 
 # Streamlit app
 def main():
