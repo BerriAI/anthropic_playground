@@ -1,1 +1,12 @@
 # anthropic_playground
+
+## Examples
+
+### greet.py
+
+A small CLI that greets the given name:
+
+```bash
+python examples/greet.py World
+# Hello, World!
+```
