@@ -1,2 +1,3 @@
 litellm
 streamlit
+python-dotenv

@@ -18,6 +18,22 @@ for provider in provider_models_map:
         print(provider_models_map[provider])
         models.append(provider+"/" + model)
 
+# Apply user-entered API keys to the environment
+def apply_api_keys(keys, environ=os.environ):
+    """Set each non-blank provider key so litellm picks it up.
+
+    Blank entries are skipped so a key already configured (e.g. via
+    .env) is never overwritten with an empty value. Returns the names
+    of the keys that were set.
+    """
+    applied = []
+    for key_name, value in keys.items():
+        value = value.strip() if value else ""
+        if value:
+            environ[key_name] = value
+            applied.append(key_name)
+    return applied
+
 # Function to get model outputs
 def get_model_output(prompt, model_name):
     try:
@@ -57,14 +73,19 @@ def main():
             provider = selected_model.split("/")[0]
             key_name = f"{provider.upper()}_API_KEY"
             api_key = st.text_input(f"Enter your {key_name}", type="password", key=i)
-            keys[key_name] = api_key
+            # Two slots can share a provider; a blank later field must not
+            # discard a key typed in an earlier slot, while a nonblank
+            # entry still overrides.
+            if api_key.strip() or not keys.get(key_name, "").strip():
+                keys[key_name] = api_key
         set_keys_button = st.button("Set API Keys")
     
     if set_keys_button:
-        for key in keys:
-            if os.environ.get(key) != None: # if key not set in .env
-                os.environ[key] = keys[key]
-        st.success("API keys have been set.")
+        applied_keys = apply_api_keys(keys)
+        if applied_keys:
+            st.success(f"API keys have been set: {', '.join(applied_keys)}")
+        else:
+            st.warning("No API keys were entered, so nothing was set.")
 
     st.header("User Input")
     prompt = st.text_area("Enter your prompt here:")
