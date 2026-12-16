@@ -23,6 +23,9 @@ def main() -> None:
         "--shout", action="store_true", help="print the greeting in uppercase"
     )
     parser.add_argument(
+        "--upper", action="store_true", help="print the greeting in uppercase"
+    )
+    parser.add_argument(
         "--repeat",
         type=repeat_count,
         default=1,
@@ -30,7 +33,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     greeting = f"Hello, {args.name}!"
-    if args.shout:
+    if args.shout or args.upper:
         greeting = greeting.upper()
     for _ in range(args.repeat):
         print(greeting)
