@@ -23,6 +23,18 @@ It also works on files:
 python text_stats.py < README.md
 ```
 
+Pass `--json` for machine-readable output:
+
+```bash
+echo "hello world" | python text_stats.py --json
+```
+
+Output:
+
+```json
+{"lines": 1, "words": 2}
+```
+
 ### Tests
 
 ```bash
