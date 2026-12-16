@@ -73,7 +73,11 @@ def main():
             provider = selected_model.split("/")[0]
             key_name = f"{provider.upper()}_API_KEY"
             api_key = st.text_input(f"Enter your {key_name}", type="password", key=i)
-            keys[key_name] = api_key
+            # Two slots can share a provider; a blank later field must not
+            # discard a key typed in an earlier slot, while a nonblank
+            # entry still overrides.
+            if api_key.strip() or not keys.get(key_name, "").strip():
+                keys[key_name] = api_key
         set_keys_button = st.button("Set API Keys")
     
     if set_keys_button:

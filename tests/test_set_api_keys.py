@@ -35,19 +35,27 @@ FAKE_PROVIDERS = {
 class FakeStreamlit(types.ModuleType):
     """Minimal scripted stand-in for the streamlit API used by app.py."""
 
-    def __init__(self, text_inputs=None, buttons=None):
+    def __init__(self, text_inputs=None, buttons=None, selectboxes=None):
         super().__init__("streamlit")
         self.scripted_text_inputs = text_inputs or {}
         self.scripted_buttons = buttons or {}
+        self.scripted_selectboxes = selectboxes or {}
         self.success_messages = []
         self.warning_messages = []
         self.sidebar = contextlib.nullcontext()
 
     # --- widgets -----------------------------------------------------
     def selectbox(self, label, options, index=0, **kwargs):
+        if label in self.scripted_selectboxes:
+            return self.scripted_selectboxes[label]
         return options[index]
 
     def text_input(self, label, **kwargs):
+        # Duplicate-provider slots share a label, so entries may also be
+        # scripted by the widget's `key` (the slot index in app.py).
+        widget_key = kwargs.get("key")
+        if widget_key in self.scripted_text_inputs:
+            return self.scripted_text_inputs[widget_key]
         return self.scripted_text_inputs.get(label, "")
 
     def button(self, label, **kwargs):
@@ -161,6 +169,54 @@ class TestSetApiKeysFlow(EnvIsolationMixin):
         self.assertEqual(len(fake_st.warning_messages), 1)
         for name in self.KEY_NAMES:
             self.assertIsNone(os.environ.get(name))
+
+
+class TestDuplicateProviderSlots(EnvIsolationMixin):
+    """Two selected model slots can belong to the same provider; the
+    later slot's blank key field must not discard what the user typed
+    in the earlier slot before clicking "Set API Keys"."""
+
+    # Slot 3 (default: cohere) is scripted to pick the same openai
+    # model as slot 1, so both slots render an OPENAI_API_KEY field.
+    DUPLICATE_SLOT = {"Select Model 3": "openai/gpt-fake"}
+
+    def run_duplicate_flow(self, text_inputs):
+        fake_st = FakeStreamlit(
+            text_inputs=text_inputs,
+            buttons={"Set API Keys": True},
+            selectboxes=self.DUPLICATE_SLOT,
+        )
+        app = load_app(fake_st)
+        app.main()
+        return fake_st
+
+    def test_blank_later_slot_keeps_key_from_earlier_slot(self):
+        """The regression: a key typed in slot 1 must survive slot 3's
+        blank field for the same provider."""
+        fake_st = self.run_duplicate_flow({0: "sk-typed-in-first-slot"})
+
+        self.assertEqual(
+            os.environ.get("OPENAI_API_KEY"), "sk-typed-in-first-slot"
+        )
+        self.assertEqual(len(fake_st.success_messages), 1)
+        self.assertIn("OPENAI_API_KEY", fake_st.success_messages[0])
+
+    def test_nonblank_later_slot_still_overrides_earlier_slot(self):
+        self.run_duplicate_flow({0: "sk-first", 2: "sk-second"})
+
+        self.assertEqual(os.environ.get("OPENAI_API_KEY"), "sk-second")
+
+    def test_key_entered_only_in_later_duplicate_slot_is_set(self):
+        self.run_duplicate_flow({2: "sk-later-only"})
+
+        self.assertEqual(os.environ.get("OPENAI_API_KEY"), "sk-later-only")
+
+    def test_blank_duplicate_slots_keep_existing_env_key(self):
+        os.environ["OPENAI_API_KEY"] = "sk-from-dotenv"
+
+        self.run_duplicate_flow({})
+
+        self.assertEqual(os.environ.get("OPENAI_API_KEY"), "sk-from-dotenv")
 
 
 class TestApplyApiKeys(EnvIsolationMixin):
