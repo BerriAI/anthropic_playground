@@ -12,4 +12,9 @@ python examples/greet.py World
 
 python examples/greet.py --shout World
 # HELLO, WORLD!
+
+python examples/greet.py --repeat 3 World
+# Hello, World!
+# Hello, World!
+# Hello, World!
 ```
