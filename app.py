@@ -10,6 +10,8 @@ load_dotenv()
 
 litellm.token = "5fdb5efa-9307-40ed-b824-1c73a1613030"
 
+MAX_MODEL_SLOTS = 4
+
 models = []
 provider_models_map  = litellm.models_by_provider
 for provider in provider_models_map:
@@ -17,6 +19,10 @@ for provider in provider_models_map:
     for model in provider_models_map[provider]:
         print(provider_models_map[provider])
         models.append(provider+"/" + model)
+
+def get_default_model_indexes(num_models, max_slots=MAX_MODEL_SLOTS):
+    """Default selectbox index per comparison slot, never exceeding the catalog size."""
+    return list(range(min(num_models, max_slots)))
 
 # Function to get model outputs
 def get_model_output(prompt, model_name):
@@ -50,7 +56,9 @@ def main():
 
         # Dropdowns for model selection
         selected_models = []
-        for i in range(4):
+        if not model_names:
+            st.warning("No models are available.")
+        for i in get_default_model_indexes(len(model_names)):
             selected_model = st.selectbox(f"Select Model {i+1}", model_names, index=i)
             selected_models.append(selected_model)
                 
@@ -72,7 +80,10 @@ def main():
 
     # Main content area to display model outputs
     st.header("Model Outputs")
-    
+
+    if not selected_models:
+        return  # st.columns requires at least one column
+
     cols = st.columns(len(selected_models))  # Create columns
     outputs = [""] * len(selected_models)  # Initialize outputs list with empty strings
 
