@@ -76,6 +76,10 @@ def main():
     cols = st.columns(len(selected_models))  # Create columns
     outputs = [""] * len(selected_models)  # Initialize outputs list with empty strings
 
+    # Last completed outputs, kept across reruns until the next submit.
+    if "last_outputs" not in st.session_state:
+        st.session_state["last_outputs"] = {}
+
     threads = []
     if submit_button and prompt:
         for idx, model_name in enumerate(selected_models):
@@ -86,10 +90,16 @@ def main():
         for thread in threads:
             thread.join()
 
-    # Display text areas and fill with outputs if available
+        for idx, model_name in enumerate(selected_models):
+            st.session_state["last_outputs"][idx] = {"model": model_name, "output": outputs[idx]}
+
+    # Display the last completed output for each column, but only while the
+    # column still shows the model that produced it.
     for idx, model_name in enumerate(selected_models):
+        saved = st.session_state["last_outputs"].get(idx)
+        output = saved["output"] if saved and saved["model"] == model_name else ""
         with cols[idx]:
-            st.text_area(label=f"{model_name}", value=outputs[idx], height=300, key=f"output_{model_name}_{idx}")  # Use a unique key
+            st.text_area(label=f"{model_name}", value=output, height=300, key=f"output_{model_name}_{idx}")  # Use a unique key
 
 if __name__ == "__main__":
     main()
