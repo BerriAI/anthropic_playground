@@ -77,7 +77,9 @@ def main():
     outputs = [""] * len(selected_models)  # Initialize outputs list with empty strings
 
     threads = []
-    if submit_button and prompt:
+    if submit_button and not prompt.strip():
+        st.warning("Please enter a prompt before submitting.")
+    elif submit_button:
         for idx, model_name in enumerate(selected_models):
             thread = threading.Thread(target=get_model_output_thread, args=(prompt, model_name, outputs, idx))
             threads.append(thread)
