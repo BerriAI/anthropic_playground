@@ -76,6 +76,12 @@ def main():
     cols = st.columns(len(selected_models))  # Create columns
     outputs = [""] * len(selected_models)  # Initialize outputs list with empty strings
 
+    # Keep the last completed outputs across unrelated reruns (e.g. editing the
+    # prompt without submitting). Cached per column together with the model
+    # name, so a changed model selection never shows a stale response.
+    if "last_outputs" not in st.session_state:
+        st.session_state["last_outputs"] = {}
+
     threads = []
     if submit_button and prompt:
         for idx, model_name in enumerate(selected_models):
@@ -85,6 +91,14 @@ def main():
 
         for thread in threads:
             thread.join()
+
+        for idx, model_name in enumerate(selected_models):
+            st.session_state["last_outputs"][idx] = (model_name, outputs[idx])
+    else:
+        for idx, model_name in enumerate(selected_models):
+            cached = st.session_state["last_outputs"].get(idx)
+            if cached is not None and cached[0] == model_name:
+                outputs[idx] = cached[1]
 
     # Display text areas and fill with outputs if available
     for idx, model_name in enumerate(selected_models):
